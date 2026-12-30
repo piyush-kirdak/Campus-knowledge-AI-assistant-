@@ -1,48 +1,53 @@
+from backend.main import run_ingestion_pipeline
 
-from backend.processing.chunking import split_documents
-
-# Sample input matching the expected function structure
-documents = [
-    {
-        "text": """
-Attendance Policy
-
-Students must maintain 75% attendance.
-
-Examination Rules
-
-Students must follow examination regulations.
-        """,
-        "metadata": {
-            "source": "attendance_policy.pdf",
-            "page_number": 1
-        }
-    }
-]
-
-# Execute your function
-chunks = split_documents(
-    documents,
-    chunk_size=100,
-    chunk_overlap=20
+from backend.retrieval.bm25_retriever import (
+    build_bm25_index,
+    bm25_search
 )
 
-# Display results
-print(f"Total chunks generated: {len(chunks)}")
 
-for i, chunk in enumerate(chunks, start=1):
-    print(f"\nChunk {i}")
-    print("Text:", chunk["text"])
-    print("Length:", len(chunk["text"]))
-    print("Metadata:", chunk["metadata"])
+# Step 1: Get chunks from ingestion pipeline
+vector_store = run_ingestion_pipeline()
 
-# Basic validations
-assert len(chunks) > 0
-assert all(len(chunk["text"]) <= 100 for chunk in chunks)
-assert all("metadata" in chunk for chunk in chunks)
-assert all(
-    chunk["metadata"]["source"] == "attendance_policy.pdf"
-    for chunk in chunks
+stored_data = vector_store.get(
+    include=["documents", "metadatas"]
 )
 
-print("\nAll tests passed!")
+chunks = []
+
+for text, metadata in zip(
+    stored_data["documents"],
+    stored_data["metadatas"]
+):
+    chunks.append({
+        "text": text,
+        "metadata": metadata
+    })
+# Step 2: Build BM25 index
+bm25 = build_bm25_index(chunks)
+
+print("\nBM25 index created successfully!")
+
+# Step 3: Search query
+query = "What is the minimum attendance requirement?"
+
+results = bm25_search(
+    bm25=bm25,
+    chunks=chunks,
+    query=query,
+    k=3
+)
+
+# Step 4: Display results
+print("\n===== BM25 SEARCH RESULTS =====")
+
+for index, result in enumerate(results, start=1):
+
+    print(f"\n----- RESULT {index} -----")
+    print(query)
+    print("Score:", result["score"])
+    print("Source:", result["metadata"]["source"])
+    print("Page:", result["metadata"]["page_number"])
+
+    print("\nContent:")
+    print(result["text"])

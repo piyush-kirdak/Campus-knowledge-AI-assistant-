@@ -45,3 +45,24 @@ def add_chunks_to_vector_store(
         metadatas=metadata
     )
   return len(ids)
+# ChromaDB already stores your 58 chunks and their metadata.
+# Instead of reading and processing all PDFs again, we retrieve the stored text and metadata to build the BM25 index.
+# zip() pairs corresponding documents and metadata together.
+def load_chunks_from_vector_store(vector_store) -> list[dict]:
+
+    stored_data = vector_store.get(
+        include=["documents", "metadatas"]
+    )
+
+    documents = stored_data["documents"]
+    metadatas = stored_data["metadatas"]
+
+    chunks = []
+
+    for text, metadata in zip(documents, metadatas):
+        chunks.append({
+            "text": text,
+            "metadata": metadata
+        })
+
+    return chunks

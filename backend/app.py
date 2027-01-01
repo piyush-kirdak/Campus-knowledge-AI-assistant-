@@ -55,4 +55,4 @@ def ask_question(app, query: str) -> dict:
         k=3
     )
 
-    return result
+    return result 

@@ -48,34 +48,3 @@ def generate_embeddings(
         })
 
     return embedded_chunks
-
-
-chunks = [
-    {
-        "text": "Students must maintain 75% attendance.",
-        "metadata": {
-            "source": "attendance_policy.pdf",
-            "page_number": 1,
-            "chunk_index": 0
-        }
-    },
-    {
-        "text": "Students can apply for examination registration.",
-        "metadata": {
-            "source": "exam_policy.pdf",
-            "page_number": 2,
-            "chunk_index": 0
-        }
-    }
-]
-
-embedding_model = load_embedding_model()
-
-embedded_chunks = generate_embeddings(
-    chunks,
-    embedding_model
-)
-
-print("Total embedded chunks:", len(embedded_chunks))
-print("Vector dimensions:", len(embedded_chunks[0]["embedding"]))
-print("Metadata:", embedded_chunks[0]["metadata"])

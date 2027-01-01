@@ -27,33 +27,3 @@ def dense_search(
     )
 
     return results  
-
-# Load the embedding model
-embedding_model = load_embedding_model()
-
-# Connect to the existing ChromaDB collection
-vector_store = initialize_vector_store(
-    embedding_model
-)
-
-# Ask a question
-query = "What is the minimum attendance requirement?"
-
-# Retrieve relevant chunks
-results = dense_search(
-    vector_store,
-    query,
-    k=3
-)
-# Display results
-
-for index, doc in enumerate(results, start=1):
-
-    print(f"\n===== RESULT {index} =====")
-    print("====Query=====")
-    print(query)
-    print("Content:")
-    print(doc.page_content)
-
-    print("\nMetadata:")
-    print(doc.metadata)

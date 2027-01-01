@@ -96,23 +96,3 @@ def run_hybrid_rag(
     )
 
     return result
-llm = load_llm()
-
-retrieved_chunks = [
-    {
-        "text": "Students must maintain at least 75% attendance.",
-        "metadata": {
-            "source": "student_handbook.pdf",
-            "page_number": 5
-        }
-    }
-]
-
-result = generate_rag_response(
-    llm=llm,
-    retrieved_chunks=retrieved_chunks,
-    query="What is the minimum attendance requirement?"
-)
-
-print("\n===== RAG RESPONSE =====")
-print(result)

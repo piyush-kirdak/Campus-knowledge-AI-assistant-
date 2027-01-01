@@ -7,7 +7,9 @@ from backend.api.schemas import (
 
 from backend.app import ask_question
 
+import logging
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
@@ -27,13 +29,11 @@ def health_check(request: Request):
         "rag_initialized": initialized
     }
 
-
 @router.post("/ask", response_model=AnswerResponse)
 def ask(
     request: Request,
     payload: QuestionRequest
 ):
-
     rag_app = getattr(
         request.app.state,
         "rag_app",
@@ -52,10 +52,18 @@ def ask(
             query=payload.question
         )
 
-        return AnswerResponse(**result)
+        return AnswerResponse(
+            question=payload.question,
+            answer=result["answer"],
+            sources=result["sources"]
+        )
 
-    except Exception as error:
+    except Exception as exc:
+        logger.exception(
+            "Error while processing student question"
+        )
+
         raise HTTPException(
             status_code=500,
             detail="Failed to generate an answer."
-        ) from error
+        ) from exc

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { MessageSquare, Plus, Trash2, X } from "lucide-react";
 import Button from "@/components/common/Button";
 
@@ -16,6 +17,18 @@ export default function ChatSidebar({
   isMobileOpen = false,
   onCloseMobile,
 }) {
+  // Allow closing mobile conversation history with the Escape key
+  useEffect(() => {
+    if (!isMobileOpen) return;
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        onCloseMobile?.();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isMobileOpen, onCloseMobile]);
+
   function handleSelect(id) {
     onSelectConversation(id);
     onCloseMobile?.();
@@ -122,7 +135,7 @@ export default function ChatSidebar({
   return (
     <>
       {/* Desktop / Tablet Secondary Sidebar */}
-      <aside className="hidden w-64 shrink-0 border-r border-border md:flex md:flex-col">
+      <aside className="hidden w-56 xl:w-64 shrink-0 border-r border-border md:flex md:flex-col">
         {content}
       </aside>
 

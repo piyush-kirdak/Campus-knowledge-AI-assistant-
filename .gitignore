@@ -1,0 +1,18 @@
+# Environment secrets
+.env
+.env.local
+.env.*.local
+
+# SQLite authentication database
+data/auth.db
+data/*.db
+data/*.db-journal
+data/*.db-shm
+data/*.db-wal
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/

@@ -2,28 +2,42 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Info } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { CheckCircle2, Info } from "lucide-react";
 import Button from "@/components/common/Button";
 import PasswordInput from "@/components/auth/PasswordInput";
 import GoogleAuthButton from "@/components/auth/GoogleAuthButton";
 import {
-  signInWithEmail,
+  getOAuthErrorMessage,
+  login,
   signInWithGoogle,
   validateLoginForm,
 } from "@/services/auth";
 
 /**
- * Student login form with client-side validation and Auth.js-ready handlers.
- * Displays honest inline status feedback while backend auth is not configured.
+ * Student login form connected to POST /api/auth/login -> FastAPI /auth/login.
+ * Authenticated sessions use server-managed HttpOnly cookies (no localStorage tokens).
  */
 export default function LoginForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const justRegistered = searchParams.get("registered") === "1";
+  const oauthError = searchParams.get("oauth_error") || "";
+  const oauthErrorMessage = getOAuthErrorMessage(oauthError);
+
   const [formData, setFormData] = useState({
     email: "",
     password: "",
     rememberMe: false,
   });
   const [errors, setErrors] = useState({});
-  const [statusMessage, setStatusMessage] = useState("");
+  const [statusMessage, setStatusMessage] = useState(
+    oauthErrorMessage ||
+      (justRegistered ? "Account created! Please sign in to continue." : "")
+  );
+  const [statusType, setStatusType] = useState(
+    oauthErrorMessage ? "error" : justRegistered ? "success" : "info"
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
@@ -34,17 +48,17 @@ export default function LoginForm() {
       [name]: type === "checkbox" ? checked : value,
     }));
 
-    // Clear that field's validation error as the user edits it
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: "" }));
     }
-    if (statusMessage) {
+    if (statusMessage && statusType !== "success") {
       setStatusMessage("");
     }
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (isSubmitting) return;
     setStatusMessage("");
 
     const validationErrors = validateLoginForm(formData);
@@ -57,15 +71,23 @@ export default function LoginForm() {
     setIsSubmitting(true);
 
     try {
-      const result = await signInWithEmail({
+      const result = await login({
         email: formData.email,
+        password: formData.password,
         rememberMe: formData.rememberMe,
       });
 
       if (!result.ok) {
+        setStatusType("error");
         setStatusMessage(result.message);
+        return;
       }
+
+      // Refresh ensures the server-side protected dashboard reads the fresh HttpOnly cookie
+      router.push("/dashboard");
+      router.refresh();
     } catch {
+      setStatusType("error");
       setStatusMessage("Unable to process sign-in right now. Please try again.");
     } finally {
       setIsSubmitting(false);
@@ -79,30 +101,53 @@ export default function LoginForm() {
     try {
       const result = await signInWithGoogle();
       if (!result.ok) {
+        setStatusType("info");
         setStatusMessage(result.message);
+        setIsGoogleLoading(false);
       }
+      // Keep loading spinner active while browser redirects to Google
     } catch {
+      setStatusType("error");
       setStatusMessage("Unable to start Google sign-in right now.");
-    } finally {
       setIsGoogleLoading(false);
     }
   }
 
   function handleForgotPassword() {
+    setStatusType("info");
     setStatusMessage(
-      "Password reset will be available once backend authentication is connected."
+      "Password reset email delivery is not configured yet. Please contact your campus administrator if you are locked out."
     );
   }
 
+  const bannerStyles =
+    statusType === "success"
+      ? "border-success/35 bg-success/10 text-foreground"
+      : statusType === "error"
+      ? "border-danger/35 bg-danger/10 text-foreground"
+      : "border-border-strong bg-surface text-foreground-secondary";
+
   return (
     <div className="space-y-5">
-      {/* Inline Backend / Configuration Status Notice */}
+      {/* Inline Status Notice */}
       {statusMessage && (
         <div
-          role="status"
-          className="flex items-start gap-2.5 rounded-lg border border-border-strong bg-surface p-3 text-xs leading-relaxed text-foreground-secondary"
+          role={statusType === "error" ? "alert" : "status"}
+          className={`flex items-start gap-2.5 rounded-lg border p-3 text-xs leading-relaxed ${bannerStyles}`}
         >
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+          {statusType === "success" ? (
+            <CheckCircle2
+              className="mt-0.5 h-4 w-4 shrink-0 text-success"
+              aria-hidden="true"
+            />
+          ) : (
+            <Info
+              className={`mt-0.5 h-4 w-4 shrink-0 ${
+                statusType === "error" ? "text-danger" : "text-accent"
+              }`}
+              aria-hidden="true"
+            />
+          )}
           <span>{statusMessage}</span>
         </div>
       )}

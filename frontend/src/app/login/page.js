@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import AuthLayout from "@/components/auth/AuthLayout";
 import LoginForm from "@/components/auth/LoginForm";
 
@@ -12,7 +13,9 @@ export default function LoginPage() {
       title="Welcome back"
       subtitle="Sign in with your college email to continue asking campus questions."
     >
-      <LoginForm />
+      <Suspense fallback={null}>
+        <LoginForm />
+      </Suspense>
     </AuthLayout>
   );
 }

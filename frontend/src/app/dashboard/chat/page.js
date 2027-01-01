@@ -9,7 +9,7 @@ export const metadata = {
 
 function ChatLoadingFallback() {
   return (
-    <div className="flex h-[calc(100vh-4rem)] items-center justify-center bg-background text-sm text-muted">
+    <div className="flex h-[calc(100dvh-4rem)] items-center justify-center bg-background text-sm text-muted">
       <Loader2 className="mr-2 h-4 w-4 animate-spin text-accent" aria-hidden="true" />
       Loading assistant...
     </div>

@@ -2,21 +2,24 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Info } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { CheckCircle2, Info } from "lucide-react";
 import Button from "@/components/common/Button";
 import PasswordInput from "@/components/auth/PasswordInput";
 import GoogleAuthButton from "@/components/auth/GoogleAuthButton";
 import {
   signInWithGoogle,
-  signUpWithEmail,
+  signup,
   validateSignupForm,
 } from "@/services/auth";
 
 /**
- * Student registration form with client-side validation and Auth.js-ready handlers.
+ * Student registration form connected to POST /api/auth/signup -> FastAPI /auth/signup.
  * Never stores passwords in localStorage or simulates fake accounts.
  */
 export default function SignupForm() {
+  const router = useRouter();
+
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
@@ -26,6 +29,7 @@ export default function SignupForm() {
   });
   const [errors, setErrors] = useState({});
   const [statusMessage, setStatusMessage] = useState("");
+  const [statusType, setStatusType] = useState("info");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
@@ -39,13 +43,14 @@ export default function SignupForm() {
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: "" }));
     }
-    if (statusMessage) {
+    if (statusMessage && statusType !== "success") {
       setStatusMessage("");
     }
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (isSubmitting) return;
     setStatusMessage("");
 
     const validationErrors = validateSignupForm(formData);
@@ -58,15 +63,41 @@ export default function SignupForm() {
     setIsSubmitting(true);
 
     try {
-      const result = await signUpWithEmail({
+      const result = await signup({
         fullName: formData.fullName,
         email: formData.email,
+        password: formData.password,
+        confirmPassword: formData.confirmPassword,
       });
 
       if (!result.ok) {
+        setStatusType("error");
         setStatusMessage(result.message);
+
+        if (result.status === 409) {
+          setErrors((prev) => ({
+            ...prev,
+            email: "An account with this email already exists.",
+          }));
+        }
+        return;
       }
+
+      setStatusType("success");
+      setStatusMessage(result.message);
+
+      // Clear password fields from component state immediately
+      setFormData((prev) => ({
+        ...prev,
+        password: "",
+        confirmPassword: "",
+      }));
+
+      setTimeout(() => {
+        router.push("/login?registered=1");
+      }, 900);
     } catch {
+      setStatusType("error");
       setStatusMessage(
         "Unable to process registration right now. Please try again."
       );
@@ -82,24 +113,46 @@ export default function SignupForm() {
     try {
       const result = await signInWithGoogle();
       if (!result.ok) {
+        setStatusType("info");
         setStatusMessage(result.message);
+        setIsGoogleLoading(false);
       }
+      // Keep loading spinner active while browser redirects to Google
     } catch {
+      setStatusType("error");
       setStatusMessage("Unable to start Google sign-up right now.");
-    } finally {
       setIsGoogleLoading(false);
     }
   }
 
+  const bannerStyles =
+    statusType === "success"
+      ? "border-success/35 bg-success/10 text-foreground"
+      : statusType === "error"
+      ? "border-danger/35 bg-danger/10 text-foreground"
+      : "border-border-strong bg-surface text-foreground-secondary";
+
   return (
     <div className="space-y-5">
-      {/* Inline Backend / Configuration Status Notice */}
+      {/* Inline Status / Feedback Banner */}
       {statusMessage && (
         <div
-          role="status"
-          className="flex items-start gap-2.5 rounded-lg border border-border-strong bg-surface p-3 text-xs leading-relaxed text-foreground-secondary"
+          role={statusType === "error" ? "alert" : "status"}
+          className={`flex items-start gap-2.5 rounded-lg border p-3 text-xs leading-relaxed ${bannerStyles}`}
         >
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+          {statusType === "success" ? (
+            <CheckCircle2
+              className="mt-0.5 h-4 w-4 shrink-0 text-success"
+              aria-hidden="true"
+            />
+          ) : (
+            <Info
+              className={`mt-0.5 h-4 w-4 shrink-0 ${
+                statusType === "error" ? "text-danger" : "text-accent"
+              }`}
+              aria-hidden="true"
+            />
+          )}
           <span>{statusMessage}</span>
         </div>
       )}
@@ -187,7 +240,7 @@ export default function SignupForm() {
           onChange={handleChange}
           placeholder="Create a strong password"
           autoComplete="new-password"
-          helperText="Use at least 8 characters."
+          helperText="Min 8 characters with uppercase, lowercase, and a number."
           error={errors.password}
           disabled={isSubmitting || isGoogleLoading}
         />

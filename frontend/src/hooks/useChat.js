@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { askQuestion } from "@/services/api";
+import { isCasualMessage } from "@/lib/chatUtils";
 
 function createId(prefix) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -75,11 +76,14 @@ export function useChat() {
           signal: controller.signal,
         });
 
+        // Omit document citations for casual greetings / small talk
+        const showSources = !isCasualMessage(questionText);
+
         appendMessage(conversationId, {
           id: createId("msg"),
           role: "assistant",
           content: result.answer,
-          sources: result.sources,
+          sources: showSources ? result.sources : [],
           question: questionText,
           createdAt: new Date().toLocaleTimeString([], {
             hour: "2-digit",

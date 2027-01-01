@@ -66,7 +66,7 @@ export default function ChatWindow() {
     lastMessage?.role === "assistant" ? lastMessage.id : null;
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] overflow-hidden bg-background">
+    <div className="flex h-[calc(100dvh-4rem)] overflow-hidden bg-background">
       {/* Left Conversation History Panel */}
       <ChatSidebar
         conversations={conversations}
@@ -125,7 +125,7 @@ export default function ChatWindow() {
         {/* Scrollable Message Thread / Empty Welcome Screen */}
         <div className="flex-1 overflow-y-auto">
           {messages.length === 0 ? (
-            <div className="mx-auto flex h-full max-w-3xl flex-col items-center justify-center px-4 py-10 text-center sm:px-6">
+            <div className="mx-auto flex min-h-full max-w-3xl flex-col items-center justify-center px-4 py-10 text-center sm:px-6">
               <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-accent-soft text-accent shadow-sm">
                 <BookOpen className="h-6 w-6" aria-hidden="true" />
               </div>

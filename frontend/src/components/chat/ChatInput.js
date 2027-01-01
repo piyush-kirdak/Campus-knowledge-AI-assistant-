@@ -77,7 +77,7 @@ export default function ChatInput({
         </button>
       </div>
 
-      <p className="mt-2 flex items-center justify-center gap-2 text-center text-[11px] text-muted">
+      <p className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-[11px] text-muted">
         <span>
           Press <span className="font-medium text-foreground-secondary">Enter</span> to send ·{" "}
           <span className="font-medium text-foreground-secondary">Shift + Enter</span> for a new line.

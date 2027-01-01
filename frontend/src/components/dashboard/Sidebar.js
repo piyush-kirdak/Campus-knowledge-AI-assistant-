@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -34,8 +35,22 @@ export default function Sidebar({
   isOpen = false,
   onClose,
   onNotice,
+  onLogout,
+  isLoggingOut = false,
 }) {
   const pathname = usePathname();
+
+  // Allow closing the mobile drawer with the Escape key
+  useEffect(() => {
+    if (!isOpen) return;
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        onClose?.();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
 
   function handleNavClick(event, item) {
     if (item.soon) {
@@ -49,9 +64,11 @@ export default function Sidebar({
 
   function handleLogout() {
     onClose?.();
-    onNotice?.(
-      "Logout will clear your session once Auth.js authentication is connected. Returning to home is available via the brand logo."
-    );
+    if (onLogout) {
+      onLogout();
+      return;
+    }
+    onNotice?.("Unable to log out right now.");
   }
 
   const sidebarContent = (
@@ -162,10 +179,11 @@ export default function Sidebar({
         <button
           type="button"
           onClick={handleLogout}
-          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-foreground-secondary transition-colors hover:bg-surface-hover hover:text-danger cursor-pointer"
+          disabled={isLoggingOut}
+          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-foreground-secondary transition-colors hover:bg-surface-hover hover:text-danger cursor-pointer disabled:pointer-events-none disabled:opacity-60"
         >
           <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>Logout</span>
+          <span>{isLoggingOut ? "Logging out..." : "Logout"}</span>
         </button>
       </div>
     </div>
@@ -174,7 +192,7 @@ export default function Sidebar({
   return (
     <>
       {/* Desktop Static Sidebar */}
-      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-border">
+      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-60 xl:w-64 lg:flex-col lg:border-r lg:border-border">
         {sidebarContent}
       </aside>
 
